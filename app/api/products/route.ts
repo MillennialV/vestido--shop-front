@@ -6,7 +6,16 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_INVENTARIO_BASE_URL || 'http://l
 
 function getAuthHeaders(request: NextRequest): Record<string, string> {
     const token = request.cookies.get('authToken')?.value;
-    return token ? { 'Authorization': `Bearer ${token}` } : {};
+    const headers: Record<string, string> = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const orgId =
+        request.headers.get('organization-id') ||
+        request.headers.get('x-organization-id') ||
+        process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
+    if (orgId) {
+        headers['organization-id'] = orgId;
+        headers['x-organization-id'] = orgId;
+    }
+    return headers;
 }
 
 export async function GET(request: NextRequest) {

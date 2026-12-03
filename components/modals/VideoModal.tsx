@@ -151,6 +151,16 @@ const VideoModal: React.FC<VideoModalProps> = ({
   const [isThumbnailStripVisible, setIsThumbnailStripVisible] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const productVariants = Array.isArray(
+    (garment as unknown as { variants?: Array<{ id?: number | string; name?: string; sku?: string; price?: number | null; stock?: number | null; options?: Record<string, string> }> })?.variants
+  )
+    ? ((garment as unknown as { variants: Array<{ id?: number | string; name?: string; sku?: string; price?: number | null; stock?: number | null; options?: Record<string, string> }> }).variants)
+    : [];
+  const activeVariant = productVariants[selectedVariantIdx] ?? productVariants[0] ?? null;
+  const displayStock = activeVariant?.stock ?? garment?.cantidad ?? 0;
+  const displayPrice = activeVariant?.price ?? garment?.price ?? null;
+
   const [openAccordion, setOpenAccordion] = useState<string | null>(
     "description",
   );
@@ -601,7 +611,7 @@ const VideoModal: React.FC<VideoModalProps> = ({
 
               {/* Internal Thumbnail Strip */}
               {mediaList.length > 1 && (
-                <div className="w-full h-auto min-h-[80px] bg-black z-20 flex items-center gap-2 overflow-x-auto px-4 py-3 custom-scrollbar border-t border-stone-200 dark:border-[#2a2a2a] flex-shrink-0">
+                <div className="w-full h-auto min-h-[80px] bg-slate-50 z-20 flex items-center gap-2 overflow-x-auto px-4 py-3 custom-scrollbar border-t border-slate-200 flex-shrink-0">
                   {mediaList.map((item, index) => (
                     <button
                       key={`${item.id}-${index}`}
@@ -639,7 +649,7 @@ const VideoModal: React.FC<VideoModalProps> = ({
 
             <div className="flex w-full md:w-1/2 p-6 md:p-8 lg:pt-[48px] lg:pb-[0px] lg:pr-[33px] lg:pl-[0px] flex flex-col md:overflow-y-auto custom-scrollbar">
               <div>
-                <p className="font-info-product" >Stock: {garment.cantidad ? garment.cantidad : "0"}</p>
+                <p className="font-info-product" >Stock: {displayStock}</p>
               </div>
               <div className="flex-shrink-0">
                 <TitleTag
@@ -648,19 +658,49 @@ const VideoModal: React.FC<VideoModalProps> = ({
                 >
                   {garment.title}
                 </TitleTag>
-                {garment.price && (
-                  <p className={`font-price-modal-product mt-[17px] ${(!garment.cantidad || garment.cantidad <= 0) ? 'line-through opacity-50' : ''}`}>
+                {displayPrice !== null && displayPrice !== undefined && (
+                  <p className={`font-price-modal-product mt-[17px] ${(!displayStock || displayStock <= 0) ? 'line-through opacity-50' : ''}`}>
                     S/{" "}
-                    {typeof garment.price === "number"
-                      ? garment.price.toFixed(2)
-                      : garment.price}
+                    {typeof displayPrice === "number"
+                      ? displayPrice.toFixed(2)
+                      : Number(displayPrice).toFixed(2)}
                   </p>
                 )}
-                <div className="flex flex-col gap-3 mt-[47px]">
+
+                {productVariants.length > 1 && (
+                  <div className="mt-5 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Opciones disponibles
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {productVariants.map((v, idx) => {
+                        const isSelected = idx === selectedVariantIdx;
+                        const outOfStock = v.stock !== null && v.stock !== undefined && Number(v.stock) <= 0;
+                        return (
+                          <button
+                            key={v.id ?? idx}
+                            type="button"
+                            disabled={outOfStock}
+                            onClick={() => setSelectedVariantIdx(idx)}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                              isSelected
+                                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+                            } ${outOfStock ? 'opacity-45 line-through cursor-not-allowed' : ''}`}
+                          >
+                            {v.name || `Variante ${idx + 1}`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className={`flex flex-col gap-3 ${productVariants.length > 1 ? 'mt-6' : 'mt-[47px]'}`}>
                   <button
                     onClick={handleAddToCart}
-                    disabled={!garment.cantidad || garment.cantidad <= 0}
-                    className={`w-full buttom-shop inline-flex items-center justify-center px-6 py-4 shadow-lg transition-all focus:outline-none focus:ring-4 focus:ring-stone-500/50 ${(!garment.cantidad || garment.cantidad <= 0) ? 'bg-color-disable cursor-not-allowed opacity-70' : 'hover:shadow-xl hover:-translate-y-0.5'}`}
+                    disabled={!displayStock || displayStock <= 0}
+                    className={`w-full buttom-shop inline-flex items-center justify-center px-6 py-4 shadow-lg transition-all focus:outline-none focus:ring-4 focus:ring-stone-500/50 ${(!displayStock || displayStock <= 0) ? 'bg-color-disable cursor-not-allowed opacity-70' : 'hover:shadow-xl hover:-translate-y-0.5'}`}
                   >
                     <ShoppingCartIcon className="w-5 h-5 mr-3" />
                     Comprar
@@ -721,7 +761,7 @@ const VideoModal: React.FC<VideoModalProps> = ({
                     {garment.atributos_dinamicos && Object.entries(garment.atributos_dinamicos).map(([key, value]) => {
                       if (!value || String(value).trim() === '') return null;
                       // Evitar duplicar campos que mostraremos en la sección "Fija" o variantes de talla
-                      if (['size', 'talla', 'tallas', 'sizes', 'color', 'material', 'occasion', 'style_notes'].includes(key.toLowerCase())) return null;
+                      if (['size', 'talla', 'tallas', 'sizes', 'color', 'material', 'occasion', 'style_notes', 'variants', 'variantes', 'tags'].includes(key.toLowerCase())) return null;
                       
                       const formattedKey = key.charAt(0).toUpperCase() + key.slice(1);
                       return (
@@ -731,7 +771,15 @@ const VideoModal: React.FC<VideoModalProps> = ({
                       );
                     })}
 
-                    {/* 2. Atributos Fijos (En duro) */}
+                    {/* 2. Características propias de la variante seleccionada */}
+                    {activeVariant?.options &&
+                      Object.entries(activeVariant.options).map(([optKey, optVal]) => (
+                        <li key={`var-opt-${optKey}`}>
+                          <strong>{optKey}:</strong> {String(optVal)}
+                        </li>
+                      ))}
+
+                    {/* 3. Atributos Fijos (En duro) */}
                     {garment.material && (
                       <li>
                         <strong>Material:</strong> {garment.material}

@@ -10,8 +10,18 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
         
         console.log(`[API Product Detail] Fetching ID: ${id} for domain: ${domain}`);
         
+        const headers: Record<string, string> = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const orgId =
+            request.headers.get('organization-id') ||
+            request.headers.get('x-organization-id') ||
+            process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
+        if (orgId) {
+            headers['organization-id'] = orgId;
+            headers['x-organization-id'] = orgId;
+        }
+
         const res = await fetch(`${BACKEND_URL}/api/producto/detalle-producto/${id}?domain=${domain}`, {
-            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+            headers
         });
 
         if (!res.ok) {

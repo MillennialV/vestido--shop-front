@@ -8,8 +8,12 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const domain = await getDomain();
     
-    // Si viene un organization-id en los headers o query, lo usamos
-    const orgId = req.headers.get("organization-id") || searchParams.get("organization-id");
+    // Si viene un organization-id en los headers, query o .env local, lo usamos
+    const orgId =
+        req.headers.get("organization-id") ||
+        req.headers.get("x-organization-id") ||
+        searchParams.get("organization-id") ||
+        process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
 
     try {
         const url = new URL(`${BANNER_API_URL}/api/banners`);

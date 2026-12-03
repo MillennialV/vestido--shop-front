@@ -5,7 +5,10 @@ import { getDomain } from "@/lib/get-domain";
 const THEME_API_URL = process.env.NEXT_PUBLIC_THEME_SERVICE_URL || 'http://localhost:3008';
 
 export async function GET(req: NextRequest) {
-    const orgId = req.headers.get("organization-id");
+    const orgId =
+        req.headers.get("organization-id") ||
+        req.headers.get("x-organization-id") ||
+        process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
     const domain = await getDomain();
 
     try {

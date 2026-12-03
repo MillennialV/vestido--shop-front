@@ -4,9 +4,13 @@ import { useAuth } from '@/hooks/useAuth';
 export interface Banner {
     id: string;
     title: string;
+    description?: string | null;
     image_url: string;
     is_active: boolean;
     order_index: number;
+    start_date?: string | null;
+    end_date?: string | null;
+    campaign_id?: string | null;
 }
 
 export const useBanners = () => {
@@ -25,18 +29,28 @@ export const useBanners = () => {
             
             let url = endpoint;
             if (!authenticated) {
-                // Para usuarios públicos, enviamos el dominio actual (sin www.)
                 const domain = window.location.hostname;
                 url += `?domain=${domain}`;
+                if (process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID) {
+                    headers['x-organization-id'] = process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
+                }
             }
-
 
             const response = await fetch(url, { headers });
             if (!response.ok) throw new Error('Error al cargar los banners');
 
             const result = await response.json();
-            // El backend envuelve la respuesta en { success: true, data: [...] }
-            setBanners(result?.data || []);
+            const raw: Banner[] = Array.isArray(result?.data) ? result.data : [];
+            const now = Date.now();
+            const filtered = raw
+                .filter((b) => {
+                    if (!authenticated && !b.is_active) return false;
+                    if (b.start_date && new Date(b.start_date).getTime() > now) return false;
+                    if (b.end_date && new Date(b.end_date).getTime() < now) return false;
+                    return true;
+                })
+                .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+            setBanners(filtered);
         } catch (err: any) {
             console.error('Error fetching banners:', err);
             setError(err.message || 'Error desconocido');

@@ -5,6 +5,18 @@ const AUTH_SERVICE_URL = process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || 'https://au
 
 export async function GET(req: NextRequest) {
     try {
+        const defaultOrgId = process.env.NEXT_PUBLIC_DEFAULT_ORGANIZATION_ID;
+        if (defaultOrgId) {
+            const byIdRes = await fetch(`${AUTH_SERVICE_URL}/api/organizations/${defaultOrgId}`, {
+                cache: 'no-store',
+            });
+            if (byIdRes.ok) {
+                const orgData = await byIdRes.json();
+                return NextResponse.json(orgData);
+            }
+            return NextResponse.json({ success: true, data: { id: defaultOrgId } });
+        }
+
         const domain = await getDomain();
         const cleanDomain = domain.replace(/^www\./, '');
         
